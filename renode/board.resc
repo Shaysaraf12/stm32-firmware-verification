@@ -1,0 +1,10 @@
+# Boot the firmware on an emulated STM32F4 Discovery board
+using sysbus
+mach create "stm32f4"
+machine LoadPlatformDescription @platforms/boards/stm32f4_discovery-kit.repl
+
+$elf ?= @$ORIGIN/../firmware/build/fw.elf
+sysbus LoadELF $elf
+
+# Show everything the firmware sends on USART2
+showAnalyzer sysbus.usart2
