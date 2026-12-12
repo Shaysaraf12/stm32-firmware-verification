@@ -11,3 +11,7 @@ sysbus LoadELF $elf
 
 # Show everything the firmware sends on USART2
 showAnalyzer sysbus.usart2
+
+# Let test scripts talk to USART2 over TCP port 3456
+emulation CreateServerSocketTerminal 3456 "term" false
+connector Connect sysbus.usart2 term
