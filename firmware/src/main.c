@@ -22,6 +22,8 @@ static volatile uint32_t ms_ticks = 0;
 static volatile char rx_buf[RX_BUF_SIZE];
 static volatile uint32_t rx_head = 0;   /* written by the interrupt */
 static volatile uint32_t rx_tail = 0;   /* written by main */
+static char line[64];
+static uint32_t line_len = 0;
 
 static void uart_init(void) {
 
@@ -115,28 +117,59 @@ void delay_ms(uint32_t ms)
     {
     }
 }
+static int str_eq(const char *a, const char *b)
+{
+    while (*a && *b)
+    {
+        if (*a != *b)
+        {
+            return 0;
+        }
+
+        a++;
+        b++;
+    }
+
+    return (*a == '\0' && *b == '\0');
+}
+
+static void process_command(const char *command)
+{
+    if (str_eq(command, "PING"))
+    {
+        uart_puts("OK PONG\r\n");
+    }
+    else
+    {
+        uart_puts("ERR UNKNOWN\r\n");
+    }
+}
 
 int main(void)
 {
     char c;
-    uart_init();
-    systick_init();
 
-    for (int i = 0; i < 3; i++)
-    {
-        uart_puts("tick\r\n");
-        delay_ms(1000);
-    }
+    uart_init();
 
     while (1)
     {
         if (rx_get(&c))
         {
-            uart_putc(c);
-
-            if (c == '\r')          /* Enter sends only '\r': add a new line */
+            if (c == '\r' || c == '\n')
             {
-                uart_putc('\n');
+                if (line_len > 0)
+                {
+                    line[line_len] = '\0';
+                    process_command(line);
+                    line_len = 0;
+                }
+            }
+            else
+            {
+                if (line_len < sizeof(line) - 1)
+                {
+                    line[line_len++] = c;
+                }
             }
         }
     }
