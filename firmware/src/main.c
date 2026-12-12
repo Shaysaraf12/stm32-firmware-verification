@@ -11,6 +11,12 @@
 #define USART2_DR     REG(0x40004404)
 #define USART2_BRR    REG(0x40004408)
 #define USART2_CR1    REG(0x4000440C)
+#define NVIC_ISER1    REG(0xE000E104)
+#define RX_BUF_SIZE 64
+
+static volatile char rx_buf[RX_BUF_SIZE];
+static volatile uint32_t rx_head = 0;   /* written by the interrupt */
+static volatile uint32_t rx_tail = 0;   /* written by main */
 
 static void uart_init(void) {
 
@@ -32,6 +38,8 @@ static void uart_init(void) {
     USART2_CR1 |= (1U << 3); // TE: Transmitter Enable
     USART2_CR1 |= (1U << 13); // UE: USART Enable
     USART2_CR1 |= (1U << 2); // RE: Receiver Enable
+    USART2_CR1 |= (1U << 5);  // Enable interrupt when a character is received (RXNEIE)
+    NVIC_ISER1 |= (1U << 6);  // Enable USART2 interrupt in the NVIC
 }
 
 static void uart_putc(char c) {
@@ -52,23 +60,53 @@ static void uart_puts(const char *s)
     }
 }
 
-static char uart_getc(void)
-{
-    while (!(USART2_SR & (1U << 5))) {
-        // Wait until RXNE = 1
-    }
 
-    return (char)USART2_DR;
+
+void USART2_IRQHandler(void)
+{
+    char c = (char)USART2_DR;
+
+    uint32_t next = (rx_head + 1) % RX_BUF_SIZE;
+
+    if (next != rx_tail)
+    {
+        rx_buf[rx_head] = c;
+        rx_head = next;
+    }
 }
 
- main(void)
+/* Returns 1 and puts a char in *c if one is waiting, otherwise returns 0 */
+static int rx_get(char *c)
 {
+    if (rx_head == rx_tail)
+    {
+        return 0;
+    }
+
+    *c = rx_buf[rx_tail];
+
+    rx_tail = (rx_tail + 1) % RX_BUF_SIZE;
+
+    return 1;
+}
+
+int main(void)
+{
+    char c;
+
     uart_init();
     uart_puts("Hello from STM32!\r\n");
 
-    while (1) 
+    while (1)
     {
-        char c = uart_getc();  // קבלת תו
-        uart_putc(c);          // שליחת אותו תו בחזרה
+        if (rx_get(&c))
+        {
+            uart_putc(c);
+
+            if (c == '\r')          /* Enter sends only '\r': add a new line */
+            {
+                uart_putc('\n');
+            }
+        }
     }
 }

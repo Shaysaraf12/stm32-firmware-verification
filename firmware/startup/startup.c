@@ -12,15 +12,18 @@ int main(void);
 
 void Reset_Handler(void);
 void Default_Handler(void);
+void USART2_IRQHandler(void);
 
 /* Vector table: placed first in Flash by the linker (.isr_vector) */
 __attribute__((section(".isr_vector"), used))
-void (* const vector_table[])(void) = {
+void (* const vector_table[55])(void)= {
     (void (*)(void))&_estack,   /* 0: initial stack pointer */
     Reset_Handler,              /* 1: reset */
     Default_Handler,            /* 2: NMI */
-    Default_Handler,            /* 3: HardFault */
-    /* more entries (interrupts) will be added in stage 2 */
+    Default_Handler,           /* 3: HardFault */
+    [4 ... 53] = Default_Handler,
+    [54] = USART2_IRQHandler         
+   
 };
 
 void Reset_Handler(void)
@@ -51,3 +54,4 @@ void Default_Handler(void)
 {
     while (1) { }
 }
+
