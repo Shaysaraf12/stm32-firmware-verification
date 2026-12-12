@@ -3,7 +3,10 @@ using sysbus
 mach create "stm32f4"
 machine LoadPlatformDescription @platforms/boards/stm32f4_discovery-kit.repl
 
-$elf ?= @$ORIGIN/../firmware/build/fw.elf
+# Real STM32F4 runs at 16 MHz after reset (HSI); Renode defaults SysTick to 72 MHz
+sysbus.nvic Frequency 16000000
+
+$elf ?=@$ORIGIN/../firmware/build/fw.elf
 sysbus LoadELF $elf
 
 # Show everything the firmware sends on USART2

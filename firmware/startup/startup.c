@@ -13,6 +13,7 @@ int main(void);
 void Reset_Handler(void);
 void Default_Handler(void);
 void USART2_IRQHandler(void);
+void SysTick_Handler(void);
 
 /* Vector table: placed first in Flash by the linker (.isr_vector) */
 __attribute__((section(".isr_vector"), used))
@@ -21,7 +22,9 @@ void (* const vector_table[55])(void)= {
     Reset_Handler,              /* 1: reset */
     Default_Handler,            /* 2: NMI */
     Default_Handler,           /* 3: HardFault */
-    [4 ... 53] = Default_Handler,
+    [4 ... 14] = Default_Handler,
+    [15] = SysTick_Handler,    /* 15: SysTick */
+    [16 ... 53] = Default_Handler,
     [54] = USART2_IRQHandler         
    
 };

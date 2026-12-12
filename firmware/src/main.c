@@ -12,8 +12,13 @@
 #define USART2_BRR    REG(0x40004408)
 #define USART2_CR1    REG(0x4000440C)
 #define NVIC_ISER1    REG(0xE000E104)
+#define SYST_CSR      REG(0xE000E010)
+#define SYST_RVR      REG(0xE000E014)
+#define SYST_CVR      REG(0xE000E018)
+
 #define RX_BUF_SIZE 64
 
+static volatile uint32_t ms_ticks = 0;
 static volatile char rx_buf[RX_BUF_SIZE];
 static volatile uint32_t rx_head = 0;   /* written by the interrupt */
 static volatile uint32_t rx_tail = 0;   /* written by main */
@@ -90,12 +95,38 @@ static int rx_get(char *c)
     return 1;
 }
 
+void SysTick_Handler(void)
+{
+    ms_ticks++;
+}
+
+void systick_init(void)
+{
+    SYST_RVR = 16000 - 1;
+    SYST_CVR = 0;
+    SYST_CSR = (1U << 0) | (1U << 1) | (1U << 2);
+}
+
+void delay_ms(uint32_t ms)
+{
+    uint32_t start = ms_ticks;
+
+    while ((uint32_t)(ms_ticks - start) < ms)
+    {
+    }
+}
+
 int main(void)
 {
     char c;
-
     uart_init();
-    uart_puts("Hello from STM32!\r\n");
+    systick_init();
+
+    for (int i = 0; i < 3; i++)
+    {
+        uart_puts("tick\r\n");
+        delay_ms(1000);
+    }
 
     while (1)
     {
