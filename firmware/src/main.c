@@ -16,6 +16,16 @@
 #define SYST_RVR      REG(0xE000E014)
 #define SYST_CVR      REG(0xE000E018)
 
+#define GPIOB_MODER    REG(0x40020400)
+#define GPIOB_OTYPER   REG(0x40020404)
+#define GPIOB_AFRL     REG(0x40020420)
+
+#define I2C1_CR1       REG(0x40005400)
+#define I2C1_CR2       REG(0x40005404)
+#define I2C1_CCR       REG(0x4000541C)
+#define I2C1_TRISE     REG(0x40005420)
+
+
 #define RX_BUF_SIZE 64
 
 static volatile uint32_t ms_ticks = 0;
@@ -144,12 +154,40 @@ static void process_command(const char *command)
         uart_puts("ERR UNKNOWN\r\n");
     }
 }
+static void i2c_init(void)
+{
+    // Enable GPIOB clock
+    RCC_AHB1ENR |= (1U << 1);
+
+    // Enable I2C1 clock
+    RCC_APB1ENR |= (1U << 21);
+    // Configure PB6 and PB7 as Alternate Function
+   GPIOB_MODER &= ~(0xFU << 12);
+    GPIOB_MODER |=  (0xAU << 12);
+    // Configure PB6 and PB7 as Open Drain
+    GPIOB_OTYPER |= (1U << 6) | (1 << 7);
+
+    // Configure PB6 and PB7 to AF4 (I2C1)
+    GPIOB_AFRL &= ~(0xFFU << 24);
+    GPIOB_AFRL |= (0x44U << 24);
+    // Configure I2C clock frequency
+    I2C1_CR2 = 16;
+    // Configure I2C speed to 100kHz
+    I2C1_CCR = 80;
+
+    // Configure maximum rise time
+    I2C1_TRISE = 17;
+
+    // Enable I2C peripheral
+    I2C1_CR1 |= (1 << 0);
+}
 
 int main(void)
 {
     char c;
 
     uart_init();
+    i2c_init();
 
     while (1)
     {
