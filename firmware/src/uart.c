@@ -74,3 +74,14 @@ int uart_rx_get(char *c)
 
     return 1;
 }
+
+void uart_put_hex(uint8_t v)
+{
+    const char *hex = "0123456789ABCDEF";
+
+    uart_putc('0');
+    uart_putc('x');
+
+    uart_putc(hex[v >> 4]);
+    uart_putc(hex[v & 0x0F]);
+}

@@ -1,7 +1,7 @@
 #include <stdint.h>
 #include "uart.h"
 #include "cmd.h"
-
+#include "i2c.h"
 #define LINE_MAX 64
 
 static char     line[LINE_MAX];
@@ -29,6 +29,22 @@ static void process_command(const char *command)
     {
         uart_puts("OK PONG\r\n");
     }
+    else if (str_eq(command, "I2C_ID"))
+    {
+        uint8_t id;
+
+        if (i2c_read_reg(0x77, 0xD0, &id))
+        {
+            uart_puts("OK ");
+            uart_put_hex(id);
+            uart_puts("\r\n");
+        }
+        else
+        {
+            uart_puts("ERR I2C\r\n");
+        }
+    }
+   
     else
     {
         uart_puts("ERR UNKNOWN\r\n");
