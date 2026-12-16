@@ -8,7 +8,11 @@ BUILD   = build
 TARGET  = $(BUILD)/fw
 
 SRCS    = startup/startup.c \
-          src/main.c
+          src/main.c \
+          src/uart.c \
+          src/systick.c \
+          src/i2c.c \
+          src/cmd.c
 
 OBJS    = $(SRCS:%.c=$(BUILD)/%.o)
 
