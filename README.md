@@ -4,8 +4,6 @@
 
 Bare-metal firmware for an STM32F407 (ARM Cortex-M4), written at register level with no vendor HAL, and an automated Python test framework that verifies it pre-silicon in the [Renode](https://renode.io) emulator.
 
-> 🚧 **Work in progress.** Everything below runs today in emulation and in CI. Running the same tests on a physical board is the next stage.
-
 ## How it works
 
 ```mermaid
@@ -89,7 +87,7 @@ tests/          pytest framework and tests
 .github/        CI workflow
 ```
 
-## Next steps
+## Possible extensions
 
 - Run the same firmware and tests on a physical STM32F4 board (hardware-in-the-loop)
 - Read and convert BMP180 temperature and pressure values
